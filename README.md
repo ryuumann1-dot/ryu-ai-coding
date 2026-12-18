@@ -1,6 +1,6 @@
 # RyuuX AI — Vercel Coding Assistant
 
-Mobile-first liquid-glass coding assistant with four ZyvOR API providers and automatic fallback.
+Mobile-first liquid-glass coding assistant with automatic API fallback.
 
 ## Deploy to Vercel
 1. Upload this project to a GitHub repository.
@@ -8,14 +8,13 @@ Mobile-first liquid-glass coding assistant with four ZyvOR API providers and aut
 3. Deploy. No API keys are configured in the frontend because the provided endpoints are public endpoints.
 4. Test the deployed site's chat endpoint.
 
-## Providers and failover order
-The browser keeps a local latency preference. The backend tries providers in that order, then tries remaining providers:
-1. ChatGPT API: `/api/ai/chatgpt?teks=...&session=...`
-2. DeepSeek V3: `/api/ai/deepseek-v3?teks=...`
-3. Qwen Coder: `/api/ai/qwen-coder-v2?teks=...`
-4. Unlimited AI: `/api/ai/unlimited?teks=...&session=...`
+## Menambah API
+API yang terpasang saat ini: `chatai` (ZyvOR, model `chatgpt`). Untuk menambah API lain:
+1. Tambahkan entri di `PROVIDERS` pada `api/chat.js` (`id`, `url`, `session`).
+2. Tambahkan nama tampilannya di `providerNames` pada `public/app.js`.
+3. Kalau parameter atau format respons API-nya beda, sesuaikan `callProvider()` dan `extractResult()`.
 
-On rate limit, timeout, or temporary server errors, it falls through to the next provider. The successful provider is remembered by latency in the browser so the faster provider is preferred on the next turn.
+Backend mencoba API sesuai urutan, lalu otomatis lanjut ke API berikutnya kalau gagal.
 
 ## Conversation continuity
 The upstream endpoints shown accept one `teks` parameter, not a full messages array. The backend therefore sends recent conversation turns as text context along with the latest user prompt. The visible conversation remains the same, and the browser stores all chat threads in localStorage. This is continuity through prompt context, not shared hidden provider memory. Context is limited to recent turns to keep request size manageable.
