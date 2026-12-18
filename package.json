@@ -1,0 +1,9 @@
+{
+  "name": "ryuux-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RyuuX AI coding assistant with automatic API failover",
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}
