@@ -7,3 +7,24 @@ html[data-theme=light]{--bg:#e9edf5;--text:#202638;--muted:#778096;--line:rgba(3
 @keyframes spin{to{transform:rotate(335deg)}}@keyframes pulse{50%{transform:scale(1.08);filter:hue-rotate(15deg)}}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
 @media(max-width:760px){.app-shell{padding:0}.sidebar{position:fixed;z-index:8;top:10px;bottom:10px;left:10px;width:min(285px,calc(100vw - 50px));transform:translateX(-120%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.sidebar.open{transform:translateX(0)}.mobile-only{display:grid}.backdrop{display:block;position:fixed;inset:0;z-index:7;background:#0006;opacity:0;pointer-events:none;transition:.2s}.backdrop.show{opacity:1;pointer-events:auto}.main{width:100%}.topbar{height:55px;padding:0 11px}.mobile-brand{display:block}.top-left{gap:6px}.model-pill{font-size:9px;padding:7px 9px}.provider-state{font-size:8px}.chat-scroll{padding:8px 14px 20px}.welcome{margin:5vh auto 22px}.orb{width:92px;height:92px}.orb-core{width:51px;height:51px}.welcome h1{font-size:42px}.welcome>p{font-size:11px;margin:14px 0 24px}.suggestions{gap:7px}.suggestion{padding:9px;min-height:61px;gap:7px}.s-icon{width:28px;height:28px;flex-basis:28px}.suggestion b{font-size:9px}.suggestion small{font-size:8px}.composer-wrap{padding:8px 11px max(9px,env(safe-area-inset-bottom))}.composer{padding:11px 11px 9px}.hint{display:none}.bubble{font-size:11px}.messages{gap:18px}}@media(max-width:370px){.model-pill{display:none}.welcome h1{font-size:37px}.suggestions{grid-template-columns:1fr}.welcome{margin-top:3vh}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Dropdown pilihan model AI */
+.model-pill{position:relative;display:flex!important;padding:0 0 0 12px!important;cursor:pointer}
+.model-pill select{appearance:none;-webkit-appearance:none;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:10px;font-weight:600;padding:8px 26px 8px 2px;cursor:pointer;max-width:130px}
+.model-pill .down{position:absolute;right:11px;top:50%;transform:translateY(-52%);pointer-events:none}
+[data-theme="dark"] .model-pill select option{background:#171b27;color:#e8eaff}
+[data-theme="light"] .model-pill select option{background:#fff;color:#111}
+
+/* Riwayat obrolan */
+.history-list{flex:1;min-height:0}
+.history-search{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--glass);color:var(--text);border-radius:10px;padding:8px 10px;font-size:11px;outline:0;margin:0 0 8px}
+.history-search:focus{border-color:#a18dff77}
+.history-search::placeholder{color:var(--muted)}
+.history-row{display:flex;align-items:center;border-radius:10px;min-width:0}
+.history-row:hover,.history-row.active{background:var(--glass)}
+.history-row .history-item{flex:1;min-width:0;background:transparent!important}
+.hist-act{border:0;background:none;color:var(--muted);font-size:12px;padding:6px 5px;opacity:0;cursor:pointer;border-radius:7px}
+.hist-act:hover{color:var(--text);background:var(--glass2)}
+.history-row:hover .hist-act,.history-row.active .hist-act{opacity:.85}
+@media(hover:none){.hist-act{opacity:.8}}
+.history-empty{font-size:10px;color:var(--muted);padding:8px 11px}
