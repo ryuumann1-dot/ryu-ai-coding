@@ -1,9 +1,28 @@
+// Daftar API. Sekarang kosong: isi dengan API barumu.
+// Contoh (hapus tanda // untuk memakai):
+// { id: "nama-unik", url: "https://domain-api-kamu/endpoint", session: false },
+//   - id      : nama unik, juga dipakai di app.js (providerNames)
+//   - url     : endpoint API (dikirim ?teks=... lewat GET, atau JSON {teks} lewat POST untuk pesan panjang)
+//   - session : true kalau API menerima parameter ?session=...
+// Kalau parameter atau bentuk respons API barumu beda (bukan "teks" / "result"),
+// ubah di callProvider() dan extractResult() di bawah.
+// Daftar API (dicoba berurutan; kalau gagal lanjut ke berikutnya).
+//   id      : nama unik, juga dipakai di app.js (providerNames)
+//   url     : endpoint API
+//   session : true kalau API menerima parameter ?session=...
+//   params  : parameter tetap tambahan
 const PROVIDERS = [
-  { id: "chatgpt", url: "https://api.zyvor.my.id/api/ai/chatgpt", session: true },
-  { id: "deepseek", url: "https://api.zyvor.my.id/api/ai/deepseek-v3", session: false },
-  { id: "qwen", url: "https://api.zyvor.my.id/api/ai/qwen-coder-v2", session: false },
-  { id: "unlimited", url: "https://api.zyvor.my.id/api/ai/unlimited", session: true }
+  {
+    id: "chatai",
+    url: "https://api.zyvor.my.id/api/ai/chatai",
+    session: true,
+    params: { model: "chatgpt", stream: "false" }
+  }
 ];
+
+// Model yang boleh dipilih dari UI (nilai parameter ?model=). Daftar ini juga melindungi dari input sembarangan.
+const MODELS = ["chatgpt", "claude", "gemini", "grok", "deepseek", "qwen", "kimi", "perplexity"];
+const DEFAULT_MODEL = "chatgpt";
 
 // Batas waktu. TOTAL_BUDGET_MS harus lebih kecil dari maxDuration di vercel.json (60 detik),
 // kalau tidak, Vercel mematikan fungsi dan browser cuma dapat error HTML (504).
@@ -25,9 +44,7 @@ function toText(value) {
 
 // Toleran terhadap beberapa bentuk respons API.
 function extractResult(provider, data) {
-  const preferred = provider === "unlimited" ? data?.data?.result : data?.result;
   const candidates = [
-    preferred,
     data?.result, data?.data?.result, data?.data?.response,
     data?.response, data?.answer, data?.data
   ];
@@ -36,6 +53,13 @@ function extractResult(provider, data) {
     if (t) return t;
   }
   return null;
+}
+
+// Jaga-jaga: kalau API mengirim " n " sebagai pengganti baris baru (tanpa newline asli), kembalikan jadi newline.
+function fixNewlines(t) {
+  if (t.includes("\n")) return t;
+  if (!/\sn\s+```|```\s*\w*\s+n\s/.test(t)) return t;
+  return t.replace(/\s+n(?=\s|$)/g, "\n").replace(/\n /g, "\n");
 }
 
 function explicitFailure(body) {
@@ -72,7 +96,7 @@ async function request(provider, url, init, timeoutMs) {
     if (!result) {
       throw new Error("Respons kosong / format tidak dikenali: " + raw.slice(0, 120));
     }
-    return { result, latencyMs: Date.now() - started };
+    return { result: fixNewlines(result), latencyMs: Date.now() - started, quota: body?.quota || null };
   } catch (error) {
     if (error.name === "AbortError") throw new Error("Timeout");
     throw error;
@@ -90,7 +114,7 @@ async function callProvider(provider, fullText, session, timeoutMs) {
       const out = await request(provider, provider.url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ teks: fullText, ...(provider.session ? { session: session || "" } : {}) })
+        body: JSON.stringify({ teks: fullText, ...(provider.params || {}), ...(provider.session ? { session: session || "" } : {}) })
       }, Math.min(timeoutMs, POST_TRY_MS));
       return { ...out, truncated: false };
     } catch (e) {
@@ -101,6 +125,7 @@ async function callProvider(provider, fullText, session, timeoutMs) {
   const text = isLong ? fitText(fullText) : fullText;
   const url = new URL(provider.url);
   url.searchParams.set("teks", text);
+  for (const [k, v] of Object.entries(provider.params || {})) url.searchParams.set(k, v);
   if (provider.session) url.searchParams.set("session", session || "");
   const out = await request(provider, url.toString(), {
     method: "GET",
@@ -116,9 +141,14 @@ module.exports = async (req, res) => {
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ status: false, error: "Method not allowed" });
 
-  const { text, conversationId, providers } = req.body || {};
+  const { text, conversationId, providers, model: requestedModel } = req.body || {};
+  const model = MODELS.includes(requestedModel) ? requestedModel : DEFAULT_MODEL;
   if (typeof text !== "string" || !text.trim()) return res.status(400).json({ status: false, error: "Pesan tidak boleh kosong." });
   if (text.length > 45000) return res.status(413).json({ status: false, error: "Pesan terlalu panjang." });
+
+  if (PROVIDERS.length === 0) {
+    return res.status(503).json({ status: false, error: "Belum ada API yang dikonfigurasi. Isi PROVIDERS di api/chat.js.", failures: [] });
+  }
 
   const orderedIds = Array.isArray(providers) ? providers : [];
   const ordered = orderedIds.map(id => PROVIDERS.find(p => p.id === id)).filter(Boolean);
@@ -136,15 +166,17 @@ module.exports = async (req, res) => {
       continue;
     }
     try {
-      const out = await callProvider(provider, text, session, Math.min(TIMEOUT_MS, remaining));
+      const out = await callProvider({ ...provider, params: { ...(provider.params || {}), model } }, text, session, Math.min(TIMEOUT_MS, remaining));
       return res.status(200).json({
         status: true,
         provider: provider.id,
+        model,
         result: out.result,
         conversationId: session,
         latencyMs: out.latencyMs,
         switched: i > 0,
-        truncated: out.truncated
+        truncated: out.truncated,
+        quota: out.quota
       });
     } catch (error) {
       failures.push({ provider: provider.id, error: error.message });
