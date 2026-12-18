@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10131b">
+  <meta name="<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10131b">
   <meta name="description" content="RyuuX AI — Coding assistant">
   <title>RyuuX AI</title>
   <link rel="stylesheet" href="/style.css">
@@ -34,6 +40,75 @@
           <button class="model-pill" id="modelInfo"><i class="online-dot"></i><span id="providerLabel">Auto · Coding</span><span class="down">⌄</span></button>
         </div>
         <div class="top-actions">
+          <span class="provider-state" id="providerState">Ready</span>
+          <button class="icon-btn" id="themeToggle" title="Switch theme" aria-label="Switch theme">☼</button>
+        </div>
+      </header>
+      <section class="chat-scroll" id="chatScroll">
+        <div class="welcome" id="welcome">
+          <div class="orb"><div class="orb-core"></div><span class="orb-ring r1"></span><span class="orb-ring r2"></span><i>✦</i></div>
+          <div class="eyebrow">YOUR CODING COMPANION</div>
+          <h1>Build something<br><span>extraordinary.</span></h1>
+          <p>Halo, Ryuu. Apa yang ingin kamu bangun hari ini?</p>
+          <div class="suggestions">
+            <button class="suggestion glass-soft" data-prompt="Buatkan project website modern dengan HTML, CSS, dan JavaScript."><span class="s-icon">⌘</span><span><b>Build a website</b><small>Buat project dari awal</small></span><i>↗</i></button>
+            <button class="suggestion glass-soft" data-prompt="Bantu debug kode saya. Jelaskan penyebab error dan berikan kode yang sudah diperbaiki."><span class="s-icon">⌁</span><span><b>Debug my code</b><small>Temukan dan perbaiki error</small></span><i>↗</i></button>
+            <button class="suggestion glass-soft" data-prompt="Jelaskan konsep JavaScript async/await dengan contoh kode."><span class="s-icon">◇</span><span><b>Learn to code</b><small>Pahami konsep pemrograman</small></span><i>↗</i></button>
+            <button class="suggestion glass-soft" data-prompt="Buatkan komponen UI liquid glass yang responsive."><span class="s-icon">✧</span><span><b>Design UI</b><small>Rancang interface keren</small></span><i>↗</i></button>
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+      <footer class="composer-wrap">
+        <form class="composer glass" id="chatForm">
+          <textarea id="prompt" rows="1" placeholder="Message RyuuX AI..." aria-label="Message RyuuX AI"></textarea>
+          <div class="composer-foot">
+            <div class="tools"><button type="button" class="tool" id="attachBtn">＋ <span>Attach</span></button><button type="button" class="tool code-mode">⌘ <span>Coding mode</span></button></div>
+            <div class="send-area"><span class="hint">Enter to send</span><button class="send" id="send" type="submit" aria-label="Send">↑</button></div>
+          </div>
+        </form>
+        <p class="disclaimer">RyuuX AI may make mistakes. Review important code before using it.</p>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
+" content="RyuuX AI — Coding assistant">
+  <title>RyuuX AI</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="ambient a1"></div><div class="ambient a2"></div><div class="ambient a3"></div><div class="grain"></div>
+  <div class="app-shell">
+    <aside class="sidebar glass" id="sidebar">
+      <div class="side-head">
+        <a class="brand" href="#"><span class="brand-symbol">✳</span><span>RyuuX <b>AI</b></span></a>
+        <button class="icon-btn mobile-only" id="closeSidebar" aria-label="Close sidebar">×</button>
+      </div>
+      <button class="new-chat glass-soft" id="newChat"><span>＋</span> New chat</button>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active"><span>◈</span> Chat</button>
+      <div class="side-label recent-label">RECENT CHATS</div>
+      <input class="history-search" id="historySearch" type="search" placeholder="Cari obrolan..." aria-label="Cari obrolan" autocomplete="off">
+      <div class="history-list" id="historyList"></div>
+      <div class="side-bottom">
+        <div class="profile glass-soft"><div class="avatar">R</div><div><b>Ryuu User</b><small>Coding workspace</small></div><button id="clearAll" class="dots" title="Clear all chats">···</button></div>
+      </div>
+    </aside>
+    <div class="backdrop" id="backdrop"></div>
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left">
+          <button class="icon-btn" id="openSidebar" aria-label="Open sidebar">☰</button>
+          <span class="mobile-brand">RyuuX <b>AI</b></span>
+          <label class="model-pill" title="Pilih AI"><i class="online-dot"></i><select id="modelSelect" aria-label="Pilih model AI"></select><span class="down">⌄</span></label>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="newChatTop" title="Obrolan baru" aria-label="Obrolan baru">＋</button>
           <span class="provider-state" id="providerState">Ready</span>
           <button class="icon-btn" id="themeToggle" title="Switch theme" aria-label="Switch theme">☼</button>
         </div>
