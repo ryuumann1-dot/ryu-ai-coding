@@ -59,10 +59,15 @@ function addToCurrent(role,content,extra={}){
 }
 const forty=40;
 function transcriptWithCurrent(c){
-  // The upstream endpoints accept a single `teks` field, not a messages array.
-  // Send prior turns as textual context so provider changes retain conversation continuity.
-  const prior=c.messages.slice(0,-1).slice(-12).map(m=>(m.role==="user"?"User":"RyuuX AI")+": "+m.content).join("\n\n");
-  const latest=c.messages[c.messages.length-1]?.content||"";
+  // API upstream pakai GET (?teks=), jadi konteks harus dibatasi supaya URL tidak kepanjangan.
+  const msgs=c.messages.filter(m=>!m.error);
+  const latest=msgs[msgs.length-1]?.content||"";
+  let budget=2500;const parts=[];
+  for(const m of msgs.slice(0,-1).slice(-8).reverse()){
+    const line=(m.role==="user"?"User":"RyuuX AI")+": "+m.content.slice(0,600);
+    if(line.length>budget)break;budget-=line.length;parts.unshift(line);
+  }
+  const prior=parts.join("\n\n");
   return (prior?`Konteks percakapan sebelumnya:\n${prior}\n\nLanjutkan percakapan secara konsisten.\n\nPesan terbaru user:\n`:"")+latest;
 }
 function preferredProviders(){
@@ -75,7 +80,11 @@ async function sendToBackend(c){
     conversationId:c.id,text,providers:preferredProviders(),messages:c.messages.slice(-12)
   })});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.status)throw new Error(data.error||"Semua provider sedang tidak tersedia.");
+  if(!response.ok||!data.status){
+    const detail=Array.isArray(data.failures)&&data.failures.length?data.failures.map(f=>(providerNames[f.provider]||f.provider)+": "+f.error).join(" | "):"";
+    const base=data.error||(response.status===504?"Server Vercel timeout (504)":"Server error HTTP "+response.status);
+    throw new Error(base+(detail?" — "+detail:""));
+  }
   return data;
 }
 async function sendMessage(value){
@@ -86,13 +95,14 @@ async function sendMessage(value){
   row.innerHTML='<div class="message-avatar">✳</div><div class="bubble"><div class="typing"><i></i><i></i><i></i></div></div>';messagesEl.append(row);scrollBottom();setStatus("Thinking…");
   try{
     const data=await sendToBackend(current());row.remove();
-    addToCurrent("assistant",data.result,{provider:data.provider});
+    addToCurrent("assistant",(data.truncated?"⚠️ Pesanmu kepanjangan untuk API ini, bagian awalnya terpotong. Jawaban bisa kurang akurat; coba kirim per bagian.\n\n":"")+data.result,{provider:data.provider});
+    if(data.latencyMs){latency[data.provider]=data.latencyMs;localStorage.setItem("ryuux-provider-latency",JSON.stringify(latency))}
     $("#providerLabel").textContent=(providerNames[data.provider]||data.provider)+" · Coding";
     setStatus("Connected · "+(providerNames[data.provider]||data.provider));
     if(data.switched)toast("Provider dialihkan · chat tetap tersambung");
   }catch(err){
     row.remove();
-    addToCurrent("assistant","Maaf, semua API sedang tidak merespons. Pesan dan riwayat chat kamu tetap tersimpan. Coba kirim ulang beberapa saat lagi.");
+    addToCurrent("assistant","Maaf, semua API sedang tidak merespons. Pesan dan riwayat chat kamu tetap tersimpan. Coba kirim ulang beberapa saat lagi.\n\nDetail teknis: "+(err.message||"tidak diketahui"),{error:true});
     setStatus("Provider unavailable");toast(err.message);
   }finally{busy=false;$("#send").disabled=false;input.focus()}
 }
